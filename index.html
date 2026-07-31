@@ -5,78 +5,773 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#183b56" />
   <title>Academy Desk</title>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800&display=swap"
+    rel="stylesheet"
+  >
+
   <link rel="stylesheet" href="styles.css" />
+
+  <style>
+    [hidden] {
+      display: none !important;
+    }
+
+    body.auth-loading {
+      overflow: hidden;
+    }
+
+    .auth-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      padding: 24px;
+      background:
+        radial-gradient(circle at top left, rgba(255, 255, 255, 0.13), transparent 34%),
+        linear-gradient(145deg, #102d43 0%, #183b56 52%, #245a78 100%);
+    }
+
+    .auth-card {
+      width: min(100%, 440px);
+      padding: 34px;
+      border-radius: 24px;
+      background: #ffffff;
+      box-shadow: 0 28px 70px rgba(5, 25, 42, 0.35);
+    }
+
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .auth-brand-mark {
+      display: grid;
+      place-items: center;
+      width: 54px;
+      height: 54px;
+      border-radius: 15px;
+      background: #183b56;
+      color: #ffffff;
+      font-family: "Nunito", sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .auth-brand-copy strong {
+      display: block;
+      color: #183b56;
+      font-family: "Nunito", sans-serif;
+      font-size: 22px;
+      line-height: 1.1;
+    }
+
+    .auth-brand-copy span {
+      display: block;
+      margin-top: 4px;
+      color: #6d7d89;
+      font-size: 13px;
+    }
+
+    .auth-card h1 {
+      margin: 0 0 8px;
+      color: #183b56;
+      font-family: "Nunito", sans-serif;
+      font-size: 30px;
+      line-height: 1.15;
+    }
+
+    .auth-intro {
+      margin: 0 0 25px;
+      color: #667783;
+      line-height: 1.6;
+    }
+
+    .auth-field {
+      margin-bottom: 18px;
+    }
+
+    .auth-field label {
+      display: block;
+      margin-bottom: 7px;
+      color: #263f50;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .auth-field input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 13px 14px;
+      border: 1px solid #ccd7df;
+      border-radius: 11px;
+      background: #ffffff;
+      color: #183b56;
+      font: inherit;
+      outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .auth-field input:focus {
+      border-color: #317ca3;
+      box-shadow: 0 0 0 4px rgba(49, 124, 163, 0.13);
+    }
+
+    .password-wrap {
+      position: relative;
+    }
+
+    .password-wrap input {
+      padding-right: 72px;
+    }
+
+    .password-toggle {
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      padding: 7px 8px;
+      border: 0;
+      background: transparent;
+      color: #35617a;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transform: translateY(-50%);
+    }
+
+    .remember-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 3px 0 21px;
+      color: #536774;
+      font-size: 14px;
+    }
+
+    .remember-row input {
+      width: 17px;
+      height: 17px;
+      accent-color: #183b56;
+    }
+
+    .auth-submit {
+      width: 100%;
+      padding: 14px 18px;
+      border: 0;
+      border-radius: 11px;
+      background: #183b56;
+      color: #ffffff;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .auth-submit:hover {
+      transform: translateY(-1px);
+    }
+
+    .auth-submit:disabled {
+      opacity: 0.65;
+      cursor: wait;
+      transform: none;
+    }
+
+    .auth-message {
+      min-height: 21px;
+      margin: 15px 0 0;
+      color: #b42318;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .auth-footer {
+      margin-top: 26px;
+      color: #87949d;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .user-panel {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .user-copy {
+      text-align: right;
+    }
+
+    .user-copy strong,
+    .user-copy span {
+      display: block;
+    }
+
+    .user-copy strong {
+      color: #183b56;
+      font-size: 14px;
+    }
+
+    .user-copy span {
+      margin-top: 2px;
+      color: #71818c;
+      font-size: 12px;
+    }
+
+    .logout-btn {
+      padding: 10px 14px;
+      border: 1px solid #cad6de;
+      border-radius: 9px;
+      background: #ffffff;
+      color: #183b56;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .logout-btn:hover {
+      background: #f3f7f9;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    @media (max-width: 760px) {
+      .auth-card {
+        padding: 27px 22px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+        gap: 14px;
+      }
+
+      .topbar-actions {
+        width: 100%;
+        align-items: stretch;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .user-panel {
+        justify-content: space-between;
+      }
+
+      .user-copy {
+        text-align: left;
+      }
+    }
+  </style>
 </head>
-<body>
-  <header class="topbar">
-    <a class="brand" href="./" aria-label="Academy Desk home">
-      <span class="brand-mark">AD</span>
-      <span><strong>Academy Desk</strong><small>Staff planning and resources</small></span>
-    </a>
-    <a class="brightwheel-btn" href="https://schools.mybrightwheel.com/" target="_blank" rel="noopener">Open Brightwheel ↗</a>
-  </header>
 
-  <main>
-    <section class="welcome-card">
-      <div>
-        <span class="eyebrow">THE ACADEMY AT VUMC</span>
-        <h1>Good morning, Academy team.</h1>
-        <p>Plan chapel, share resources, and keep important staff tools in one easy place.</p>
+<body class="auth-loading">
+
+  <section
+    id="authScreen"
+    class="auth-screen"
+    aria-labelledby="loginHeading"
+  >
+    <div class="auth-card">
+      <div class="auth-brand">
+        <span class="auth-brand-mark">AD</span>
+
+        <div class="auth-brand-copy">
+          <strong>Academy Desk</strong>
+          <span>The Academy at VUMC</span>
+        </div>
       </div>
-      <div class="date-card">
-        <span id="weekday">Thursday</span>
-        <strong id="dateNumber">30</strong>
-        <span id="monthYear">July 2026</span>
+
+      <h1 id="loginHeading">Staff sign in</h1>
+
+      <p class="auth-intro">
+        Sign in to access Academy planning tools and staff resources.
+      </p>
+
+      <form id="loginForm" novalidate>
+        <div class="auth-field">
+          <label for="email">Email address</label>
+
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autocomplete="username"
+            required
+          >
+        </div>
+
+        <div class="auth-field">
+          <label for="password">Password</label>
+
+          <div class="password-wrap">
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            >
+
+            <button
+              id="passwordToggle"
+              class="password-toggle"
+              type="button"
+              aria-label="Show password"
+            >
+              Show
+            </button>
+          </div>
+        </div>
+
+        <label class="remember-row">
+          <input id="rememberMe" type="checkbox">
+          <span>Keep me signed in on this device</span>
+        </label>
+
+        <button id="loginButton" class="auth-submit" type="submit">
+          Sign in
+        </button>
+
+        <p
+          id="loginMessage"
+          class="auth-message"
+          role="alert"
+          aria-live="polite"
+        ></p>
+      </form>
+
+      <div class="auth-footer">
+        Versailles United Methodist Church
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section class="section-heading">
-      <div><span class="eyebrow dark">WORKSPACE</span><h2>Academy tools</h2></div>
-      <p>Chapel Planner and Food Menu are active. Additional tools can be connected as the Academy identifies what it needs outside Brightwheel.</p>
-    </section>
+  <div id="appShell" hidden>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Academy Desk home">
+        <span class="brand-mark">AD</span>
 
-    <section class="tool-grid">
-      <a class="tool-card active chapel" href="modules/chapel/">
-        <span class="icon">✝</span>
-        <span class="status live">Available now</span>
-        <h3>Chapel Planner</h3>
-        <p>Plan Thursday chapel, collect songs and Bible-story links, save lesson resources, add team comments, and email the completed plan.</p>
-        <span class="open-label">Open Chapel Planner →</span>
+        <span>
+          <strong>Academy Desk</strong>
+          <small>Staff planning and resources</small>
+        </span>
       </a>
 
-      <article class="tool-card calendar">
-        <span class="icon">📅</span><span class="status planned">Planned</span>
-        <h3>Academy Calendar</h3><p>Staff events, holidays, picture days, meetings, chapel dates, and special programs.</p>
-      </article>
-      <a class="tool-card active menu" href="modules/food-menu/">
-        <span class="icon">🍎</span><span class="status live">Available now</span>
-        <h3>Food Menu</h3><p>Plan Monday–Friday breakfast and snack menus with dates generated automatically for each week.</p>
-        <span class="open-label">Open Food Menu →</span>
-      </a>
-      <article class="tool-card announcements">
-        <span class="icon">📣</span><span class="status planned">Planned</span>
-        <h3>Staff Announcements</h3><p>Central updates for room changes, reminders, upcoming deadlines, and internal communication.</p>
-      </article>
-      <article class="tool-card documents">
-        <span class="icon">📁</span><span class="status planned">Planned</span>
-        <h3>Staff Documents</h3><p>Quick access to handbooks, emergency procedures, forms, schedules, and shared resources.</p>
-      </article>
-      <article class="tool-card supplies">
-        <span class="icon">📦</span><span class="status planned">Planned</span>
-        <h3>Supply Requests</h3><p>Submit classroom needs and track whether requests are pending, approved, ordered, or completed.</p>
-      </article>
-    </section>
+      <div class="topbar-actions">
+        <a
+          class="brightwheel-btn"
+          href="https://schools.mybrightwheel.com/"
+          target="_blank"
+          rel="noopener"
+        >
+          Open Brightwheel ↗
+        </a>
 
-    <section class="notice-card">
-      <div><span class="notice-icon">i</span></div>
-      <div><h2>Designed to complement Brightwheel</h2><p>Academy Desk is intended for internal planning, ministry resources, and staff tools—not to replace family communication, billing, attendance, or other Brightwheel services.</p></div>
-    </section>
-  </main>
+        <div class="user-panel">
+          <div class="user-copy">
+            <strong id="currentUserName">Academy Staff</strong>
+            <span id="currentUserRole">Staff</span>
+          </div>
 
-  <footer>Academy Desk · Versailles United Methodist Church</footer>
-  <script src="app.js"></script>
+          <button id="logoutButton" class="logout-btn" type="button">
+            Sign out
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="welcome-card">
+        <div>
+          <span class="eyebrow">THE ACADEMY AT VUMC</span>
+
+          <h1 id="welcomeHeading">Good morning, Academy team.</h1>
+
+          <p>
+            Plan chapel, share resources, and keep important staff tools in one
+            easy place.
+          </p>
+        </div>
+
+        <div class="date-card">
+          <span id="weekday">Thursday</span>
+          <strong id="dateNumber">30</strong>
+          <span id="monthYear">July 2026</span>
+        </div>
+      </section>
+
+      <section class="section-heading">
+        <div>
+          <span class="eyebrow dark">WORKSPACE</span>
+          <h2>Academy tools</h2>
+        </div>
+
+        <p>
+          Chapel Planner and Food Menu are active. Additional tools can be
+          connected as the Academy identifies what it needs outside Brightwheel.
+        </p>
+      </section>
+
+      <section class="tool-grid">
+        <a class="tool-card active chapel" href="modules/chapel/">
+          <span class="icon">✝</span>
+          <span class="status live">Available now</span>
+
+          <h3>Chapel Planner</h3>
+
+          <p>
+            Plan Thursday chapel, collect songs and Bible-story links, save
+            lesson resources, add team comments, and email the completed plan.
+          </p>
+
+          <span class="open-label">Open Chapel Planner →</span>
+        </a>
+
+        <article class="tool-card calendar">
+          <span class="icon">📅</span>
+          <span class="status planned">Planned</span>
+
+          <h3>Academy Calendar</h3>
+
+          <p>
+            Staff events, holidays, picture days, meetings, chapel dates, and
+            special programs.
+          </p>
+        </article>
+
+        <a class="tool-card active menu" href="modules/food-menu/">
+          <span class="icon">🍎</span>
+          <span class="status live">Available now</span>
+
+          <h3>Food Menu</h3>
+
+          <p>
+            Plan Monday–Friday breakfast and snack menus with dates generated
+            automatically for each week.
+          </p>
+
+          <span class="open-label">Open Food Menu →</span>
+        </a>
+
+        <article class="tool-card announcements">
+          <span class="icon">📣</span>
+          <span class="status planned">Planned</span>
+
+          <h3>Staff Announcements</h3>
+
+          <p>
+            Central updates for room changes, reminders, upcoming deadlines,
+            and internal communication.
+          </p>
+        </article>
+
+        <article class="tool-card documents">
+          <span class="icon">📁</span>
+          <span class="status planned">Planned</span>
+
+          <h3>Staff Documents</h3>
+
+          <p>
+            Quick access to handbooks, emergency procedures, forms, schedules,
+            and shared resources.
+          </p>
+        </article>
+
+        <article class="tool-card supplies">
+          <span class="icon">📦</span>
+          <span class="status planned">Planned</span>
+
+          <h3>Supply Requests</h3>
+
+          <p>
+            Submit classroom needs and track whether requests are pending,
+            approved, ordered, or completed.
+          </p>
+        </article>
+      </section>
+
+      <section class="notice-card">
+        <div>
+          <span class="notice-icon">i</span>
+        </div>
+
+        <div>
+          <h2>Designed to complement Brightwheel</h2>
+
+          <p>
+            Academy Desk is intended for internal planning, ministry resources,
+            and staff tools—not to replace family communication, billing,
+            attendance, or other Brightwheel services.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      Academy Desk · Versailles United Methodist Church
+    </footer>
+  </div>
+
+  <script>
+    const API_URL =
+      "https://script.google.com/macros/s/AKfycbwpHz5Q5px3DhDsnYyTSymp3wJdCiaPHjcY-dsvUgO0_zJbz5XwD6lWyrHYN70vrKYrzQ/exec";
+
+    const TOKEN_KEY = "academyDeskSessionToken";
+
+    const authScreen = document.getElementById("authScreen");
+    const appShell = document.getElementById("appShell");
+    const loginForm = document.getElementById("loginForm");
+    const emailInput = document.getElementById("email");
+    const passwordInput = document.getElementById("password");
+    const rememberInput = document.getElementById("rememberMe");
+    const loginButton = document.getElementById("loginButton");
+    const loginMessage = document.getElementById("loginMessage");
+    const passwordToggle = document.getElementById("passwordToggle");
+    const logoutButton = document.getElementById("logoutButton");
+    const currentUserName = document.getElementById("currentUserName");
+    const currentUserRole = document.getElementById("currentUserRole");
+    const welcomeHeading = document.getElementById("welcomeHeading");
+
+    function getStoredToken() {
+      return (
+        localStorage.getItem(TOKEN_KEY) ||
+        sessionStorage.getItem(TOKEN_KEY) ||
+        ""
+      );
+    }
+
+    function storeToken(token, rememberMe) {
+      localStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
+
+      if (rememberMe) {
+        localStorage.setItem(TOKEN_KEY, token);
+      } else {
+        sessionStorage.setItem(TOKEN_KEY, token);
+      }
+    }
+
+    function clearStoredToken() {
+      localStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
+    }
+
+    async function apiRequest(payload) {
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8"
+        },
+        body: JSON.stringify(payload),
+        redirect: "follow"
+      });
+
+      if (!response.ok) {
+        throw new Error("The Academy Desk server could not be reached.");
+      }
+
+      return response.json();
+    }
+
+    function unwrapApiResponse(response) {
+      if (!response || response.success !== true) {
+        throw new Error(
+          response?.message || "The request could not be completed."
+        );
+      }
+
+      const result = response.data;
+
+      if (result && result.success === false) {
+        throw new Error(
+          result.message || "The request could not be completed."
+        );
+      }
+
+      return result || {};
+    }
+
+    function getDayGreeting() {
+      const hour = new Date().getHours();
+
+      if (hour < 12) return "Good morning";
+      if (hour < 17) return "Good afternoon";
+
+      return "Good evening";
+    }
+
+    function updateDate() {
+      const now = new Date();
+
+      document.getElementById("weekday").textContent =
+        new Intl.DateTimeFormat("en-US", {
+          weekday: "long"
+        }).format(now);
+
+      document.getElementById("dateNumber").textContent =
+        String(now.getDate());
+
+      document.getElementById("monthYear").textContent =
+        new Intl.DateTimeFormat("en-US", {
+          month: "long",
+          year: "numeric"
+        }).format(now);
+    }
+
+    function showApplication(user) {
+      currentUserName.textContent = user.name || user.email || "Academy Staff";
+      currentUserRole.textContent = user.role || "Staff";
+
+      const firstName =
+        user.name && user.name.trim()
+          ? user.name.trim().split(/\s+/)[0]
+          : "Academy team";
+
+      welcomeHeading.textContent =
+        `${getDayGreeting()}, ${firstName}.`;
+
+      authScreen.hidden = true;
+      appShell.hidden = false;
+      document.body.classList.remove("auth-loading");
+
+      updateDate();
+    }
+
+    function showLogin(message = "") {
+      clearStoredToken();
+
+      appShell.hidden = true;
+      authScreen.hidden = false;
+      document.body.classList.add("auth-loading");
+
+      loginMessage.textContent = message;
+      passwordInput.value = "";
+
+      window.setTimeout(() => {
+        emailInput.focus();
+      }, 50);
+    }
+
+    async function validateExistingSession() {
+      const token = getStoredToken();
+
+      if (!token) {
+        showLogin();
+        return;
+      }
+
+      try {
+        const response = await apiRequest({
+          action: "validate",
+          token
+        });
+
+        const result = unwrapApiResponse(response);
+
+        if (!result.success || !result.user) {
+          showLogin("Your session has expired. Please sign in again.");
+          return;
+        }
+
+        showApplication(result.user);
+      } catch (error) {
+        showLogin(
+          error.message || "Your session could not be verified."
+        );
+      }
+    }
+
+    loginForm.addEventListener("submit", async event => {
+      event.preventDefault();
+
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+      const rememberMe = rememberInput.checked;
+
+      if (!email || !password) {
+        loginMessage.textContent =
+          "Enter your email address and password.";
+        return;
+      }
+
+      loginButton.disabled = true;
+      loginButton.textContent = "Signing in…";
+      loginMessage.textContent = "";
+
+      try {
+        const response = await apiRequest({
+          action: "login",
+          email,
+          password,
+          rememberMe,
+          userAgent: navigator.userAgent
+        });
+
+        const result = unwrapApiResponse(response);
+
+        if (!result.token || !result.user) {
+          throw new Error("The login response was incomplete.");
+        }
+
+        storeToken(result.token, rememberMe);
+        showApplication(result.user);
+      } catch (error) {
+        loginMessage.textContent =
+          error.message || "Unable to sign in.";
+      } finally {
+        loginButton.disabled = false;
+        loginButton.textContent = "Sign in";
+      }
+    });
+
+    logoutButton.addEventListener("click", async () => {
+      const token = getStoredToken();
+
+      logoutButton.disabled = true;
+      logoutButton.textContent = "Signing out…";
+
+      try {
+        if (token) {
+          await apiRequest({
+            action: "logout",
+            token
+          });
+        }
+      } catch (error) {
+        console.error("Logout request failed:", error);
+      } finally {
+        clearStoredToken();
+        logoutButton.disabled = false;
+        logoutButton.textContent = "Sign out";
+        showLogin();
+      }
+    });
+
+    passwordToggle.addEventListener("click", () => {
+      const showing = passwordInput.type === "text";
+
+      passwordInput.type = showing ? "password" : "text";
+      passwordToggle.textContent = showing ? "Show" : "Hide";
+      passwordToggle.setAttribute(
+        "aria-label",
+        showing ? "Show password" : "Hide password"
+      );
+    });
+
+    validateExistingSession();
+  </script>
 </body>
 </html>
