@@ -1,0 +1,29 @@
+# Academy Desk
+
+Internal staff workspace for The Academy at Versailles United Methodist Church.
+
+## Current module
+
+- Chapel Planner (`/modules/chapel/`)
+  - Thursday chapel at 9:45 a.m. Eastern
+  - Curriculum plans, YouTube links, lesson resources, supplies, notes, comments, and email workflow
+
+## Planned modules
+
+- Academy Calendar
+- Food Menu
+- Staff Announcements
+- Staff Documents
+- Supply Requests
+
+## GitHub Pages
+
+Upload the contents of this folder to the root of `vumc-media/academy-desk`, commit, push, and enable GitHub Pages from the main branch/root folder.
+
+## Google Apps Script
+
+The email backend is included in `/google-apps-script/`. Follow `SETUP.md`, deploy `Code.gs` as a web app, then paste the `/exec` URL into:
+
+`/modules/chapel/config.js`
+
+The same GAS files also remain inside the Chapel module for reference.

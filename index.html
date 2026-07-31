@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#183b56" />
+  <title>Academy Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Academy Desk home">
+      <span class="brand-mark">AD</span>
+      <span><strong>Academy Desk</strong><small>Staff planning and resources</small></span>
+    </a>
+    <a class="brightwheel-btn" href="https://schools.mybrightwheel.com/" target="_blank" rel="noopener">Open Brightwheel ↗</a>
+  </header>
+
+  <main>
+    <section class="welcome-card">
+      <div>
+        <span class="eyebrow">THE ACADEMY AT VUMC</span>
+        <h1>Good morning, Academy team.</h1>
+        <p>Plan chapel, share resources, and keep important staff tools in one easy place.</p>
+      </div>
+      <div class="date-card">
+        <span id="weekday">Thursday</span>
+        <strong id="dateNumber">30</strong>
+        <span id="monthYear">July 2026</span>
+      </div>
+    </section>
+
+    <section class="section-heading">
+      <div><span class="eyebrow dark">WORKSPACE</span><h2>Academy tools</h2></div>
+      <p>Chapel Planner is active. Additional tools can be connected as the Academy identifies what it needs outside Brightwheel.</p>
+    </section>
+
+    <section class="tool-grid">
+      <a class="tool-card active chapel" href="modules/chapel/">
+        <span class="icon">✝</span>
+        <span class="status live">Available now</span>
+        <h3>Chapel Planner</h3>
+        <p>Plan Thursday chapel, collect songs and Bible-story links, save lesson resources, add team comments, and email the completed plan.</p>
+        <span class="open-label">Open Chapel Planner →</span>
+      </a>
+
+      <article class="tool-card calendar">
+        <span class="icon">📅</span><span class="status planned">Planned</span>
+        <h3>Academy Calendar</h3><p>Staff events, holidays, picture days, meetings, chapel dates, and special programs.</p>
+      </article>
+      <article class="tool-card menu">
+        <span class="icon">🍎</span><span class="status planned">Planned</span>
+        <h3>Food Menu</h3><p>A simple daily or weekly menu staff can check quickly from a phone, tablet, or classroom computer.</p>
+      </article>
+      <article class="tool-card announcements">
+        <span class="icon">📣</span><span class="status planned">Planned</span>
+        <h3>Staff Announcements</h3><p>Central updates for room changes, reminders, upcoming deadlines, and internal communication.</p>
+      </article>
+      <article class="tool-card documents">
+        <span class="icon">📁</span><span class="status planned">Planned</span>
+        <h3>Staff Documents</h3><p>Quick access to handbooks, emergency procedures, forms, schedules, and shared resources.</p>
+      </article>
+      <article class="tool-card supplies">
+        <span class="icon">📦</span><span class="status planned">Planned</span>
+        <h3>Supply Requests</h3><p>Submit classroom needs and track whether requests are pending, approved, ordered, or completed.</p>
+      </article>
+    </section>
+
+    <section class="notice-card">
+      <div><span class="notice-icon">i</span></div>
+      <div><h2>Designed to complement Brightwheel</h2><p>Academy Desk is intended for internal planning, ministry resources, and staff tools—not to replace family communication, billing, attendance, or other Brightwheel services.</p></div>
+    </section>
+  </main>
+
+  <footer>Academy Desk · Versailles United Methodist Church</footer>
+  <script src="app.js"></script>
+</body>
+</html>

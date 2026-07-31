@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#203a5f" />
+  <title>Chapel Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap">
+      <div class="brand-mark">CP</div>
+      <div>
+        <h1>Chapel Planner</h1>
+        <p>Thursday Chapel • 9:45 a.m. Eastern</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="saveBtn" class="btn action-save">Save Plan</button>
+      <button id="emailPlanBtn" class="btn action-email">Email Chapel Plan</button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <span>Upcoming Chapels</span>
+        <button id="resetBtn" class="icon-btn" title="Reset sample data">↻</button>
+      </div>
+      <div id="planList" class="plan-list"></div>
+    </aside>
+
+    <section class="workspace">
+      <div class="hero-card">
+        <div>
+          <span id="monthLabel" class="eyebrow">AUGUST 2026</span>
+          <h2 id="planTitle">New Beginnings</h2>
+          <p id="planDate">Thursday, August 6, 2026 • 9:45 a.m.</p>
+        </div>
+        <div class="status-wrap">
+          <label for="statusSelect">Status</label>
+          <select id="statusSelect">
+            <option>Planning</option>
+            <option>Ready</option>
+            <option>Completed</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid two-col">
+        <section class="panel">
+          <h3>Lesson Focus</h3>
+          <label>Theme</label>
+          <input id="themeInput" type="text" />
+          <label>Bible Story</label>
+          <input id="storyInput" type="text" />
+          <label>Scripture</label>
+          <input id="scriptureInput" type="text" />
+          <label>Big Idea</label>
+          <textarea id="bigIdeaInput" rows="2"></textarea>
+          <label>Memory Verse</label>
+          <textarea id="memoryInput" rows="2"></textarea>
+        </section>
+
+        <section class="panel">
+          <h3>Activity & Supplies</h3>
+          <label>Game or Activity</label>
+          <textarea id="gameInput" rows="3"></textarea>
+          <label>Supplies Needed</label>
+          <textarea id="suppliesInput" rows="5" placeholder="One item per line"></textarea>
+        </section>
+      </div>
+
+      <section class="panel media-panel">
+        <div class="panel-heading">
+          <div>
+            <h3>Songs & Bible Videos</h3>
+            <p>Paste the exact YouTube links the directors want to use.</p>
+          </div>
+          <button id="addMediaBtn" class="btn action-add small">+ Add Media</button>
+        </div>
+        <div id="mediaList" class="media-list"></div>
+      </section>
+
+      <section class="panel resource-panel">
+        <div class="panel-heading">
+          <div>
+            <h3>Lesson Resources</h3>
+            <p>Save links to ministry websites, lesson PDFs, coloring pages, crafts, worksheets, and other downloads.</p>
+          </div>
+          <button id="addResourceBtn" class="btn action-add small">+ Add Resource</button>
+        </div>
+        <div id="resourceList" class="resource-list"></div>
+      </section>
+
+      <div class="grid two-col">
+        <section class="panel">
+          <h3>Leader Notes</h3>
+          <textarea id="notesInput" rows="9" placeholder="Teaching notes, room changes, transitions, reminders..."></textarea>
+        </section>
+
+        <section class="panel">
+          <h3>Team Comments</h3>
+          <div id="commentsList" class="comments-list"></div>
+          <div class="comment-form">
+            <input id="commentName" type="text" placeholder="Your name" />
+            <textarea id="commentText" rows="3" placeholder="Add a message for the chapel team"></textarea>
+            <button id="addCommentBtn" class="btn action-post small">Post Comment</button>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+
+  <div id="resourceModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="resourceModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow dark">LESSON RESOURCE</span>
+          <h2 id="resourceModalTitle">Add Resource</h2>
+        </div>
+        <button id="closeResourceModalBtn" class="icon-btn modal-close" aria-label="Close">×</button>
+      </div>
+      <form id="resourceForm" class="resource-form">
+        <input id="resourceEditId" type="hidden">
+        <label for="resourceFolderInput">Folder or Lesson Group</label>
+        <input id="resourceFolderInput" type="text" placeholder="Example: Creation">
+        <label for="resourceTitleInput">Resource Title</label>
+        <input id="resourceTitleInput" type="text" placeholder="Example: Creation Coloring Page" required>
+        <label for="resourceTypeInput">Resource Type</label>
+        <select id="resourceTypeInput">
+          <option>Website</option><option>PDF</option><option>Coloring Page</option><option>Craft</option>
+          <option>Worksheet</option><option>Lesson Plan</option><option>Printable</option><option>Other</option>
+        </select>
+        <label for="resourceUrlInput">Website or File Link</label>
+        <input id="resourceUrlInput" type="url" placeholder="https://..." required>
+        <label for="resourceNotesInput">Notes</label>
+        <textarea id="resourceNotesInput" rows="3" placeholder="What should the team know about this resource?"></textarea>
+        <div class="modal-actions">
+          <button id="cancelResourceBtn" type="button" class="btn action-cancel">Cancel</button>
+          <button type="submit" class="btn action-save">Save Resource</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Saved</div>
+
+  <div id="emailModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="emailModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow dark">TEAM COMMUNICATION</span>
+          <h2 id="emailModalTitle">Email Chapel Plan</h2>
+        </div>
+        <button id="closeEmailModalBtn" class="icon-btn modal-close" aria-label="Close">×</button>
+      </div>
+      <form id="emailForm" class="resource-form">
+        <div class="recipient-box"><strong>Recipients</strong><span>worship@versaillesumc.org</span><span>theacademyvumc@gmail.com</span></div>
+        <label for="emailSenderInput">Your Name</label>
+        <input id="emailSenderInput" type="text" placeholder="Example: Debra" required>
+        <label for="emailMessageInput">Optional Message</label>
+        <textarea id="emailMessageInput" rows="4" placeholder="Add a note for the chapel team..."></textarea>
+        <div class="modal-actions">
+          <button id="cancelEmailBtn" type="button" class="btn action-cancel">Cancel</button>
+          <button id="sendEmailBtn" type="submit" class="btn action-email">Send Plan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
