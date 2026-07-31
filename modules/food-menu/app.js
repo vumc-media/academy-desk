@@ -1,5 +1,6 @@
 (() => {
-  const STORAGE_KEY = 'academyDeskFoodMenusV1';
+  const STORAGE_KEY = 'academyDeskFoodMenusV2';
+  const LEGACY_STORAGE_KEY = 'academyDeskFoodMenusV1';
   const menuGrid = document.getElementById('menuGrid');
   const weekRange = document.getElementById('weekRange');
   const saveNotice = document.getElementById('saveNotice');
@@ -29,8 +30,22 @@
   }
 
   function loadMenus() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
-    catch { return {}; }
+    try {
+      const current = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (current) return current;
+
+      const legacy = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY)) || {};
+      const migrated = {};
+      Object.entries(legacy).forEach(([date, item]) => {
+        migrated[date] = {
+          breakfast: item.breakfast || '',
+          morningSnack: item.snack || '',
+          afternoonSnack: '',
+          updatedAt: item.updatedAt || ''
+        };
+      });
+      return migrated;
+    } catch { return {}; }
   }
 
   function formatWeek(monday) {
@@ -47,7 +62,7 @@
     for (let i = 0; i < 5; i += 1) {
       const date = addDays(currentMonday, i);
       const key = keyFor(date);
-      const saved = menus[key] || { breakfast: '', snack: '' };
+      const saved = menus[key] || { breakfast: '', morningSnack: '', afternoonSnack: '' };
       const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(date);
       const dateLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(date);
       const card = document.createElement('article');
@@ -57,7 +72,8 @@
         <div class="day-header"><span>${dateLabel}</span><h3>${weekday}</h3></div>
         <div class="fields">
           <div class="field breakfast"><label for="breakfast-${key}">Breakfast</label><textarea id="breakfast-${key}" data-field="breakfast" placeholder="Enter breakfast menu">${escapeHtml(saved.breakfast)}</textarea></div>
-          <div class="field snack"><label for="snack-${key}">Snack</label><textarea id="snack-${key}" data-field="snack" placeholder="Enter snack menu">${escapeHtml(saved.snack)}</textarea></div>
+          <div class="field morning-snack"><label for="morning-snack-${key}">Morning Snack</label><textarea id="morning-snack-${key}" data-field="morningSnack" placeholder="Enter morning snack">${escapeHtml(saved.morningSnack)}</textarea></div>
+          <div class="field afternoon-snack"><label for="afternoon-snack-${key}">Afternoon Snack</label><span class="field-note">After naptime</span><textarea id="afternoon-snack-${key}" data-field="afternoonSnack" placeholder="Enter after-naptime snack">${escapeHtml(saved.afternoonSnack)}</textarea></div>
         </div>`;
       menuGrid.appendChild(card);
     }
@@ -71,8 +87,9 @@
     document.querySelectorAll('.day-card').forEach(card => {
       const key = card.dataset.date;
       const breakfast = card.querySelector('[data-field="breakfast"]').value.trim();
-      const snack = card.querySelector('[data-field="snack"]').value.trim();
-      menus[key] = { breakfast, snack, updatedAt: new Date().toISOString() };
+      const morningSnack = card.querySelector('[data-field="morningSnack"]').value.trim();
+      const afternoonSnack = card.querySelector('[data-field="afternoonSnack"]').value.trim();
+      menus[key] = { breakfast, morningSnack, afternoonSnack, updatedAt: new Date().toISOString() };
     });
     localStorage.setItem(STORAGE_KEY, JSON.stringify(menus));
     saveNotice.textContent = 'Menu saved for this week.';

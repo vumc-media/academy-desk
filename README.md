@@ -31,3 +31,7 @@ The same GAS files also remain inside the Chapel module for reference.
 
 ## Food Menu
 The Food Menu module is located at `modules/food-menu/`. It automatically creates Monday–Friday dates and saves breakfast and snack entries in local browser storage for the first release.
+
+
+## Food Menu
+The Food Menu module auto-generates Monday–Friday dates and includes Breakfast, Morning Snack, and Afternoon Snack (after naptime) entries for each day.
