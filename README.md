@@ -27,3 +27,7 @@ The email backend is included in `/google-apps-script/`. Follow `SETUP.md`, depl
 `/modules/chapel/config.js`
 
 The same GAS files also remain inside the Chapel module for reference.
+
+
+## Food Menu
+The Food Menu module is located at `modules/food-menu/`. It automatically creates Monday–Friday dates and saves breakfast and snack entries in local browser storage for the first release.

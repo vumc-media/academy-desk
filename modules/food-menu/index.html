@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#183b56" />
+  <title>Food Menu · Academy Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../"><span class="brand-mark">AD</span><span><strong>Academy Desk</strong><small>Food Menu</small></span></a>
+    <a class="back-btn" href="../../">← Dashboard</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <span class="eyebrow">ACADEMY FOOD SCHEDULE</span>
+        <h1>Breakfast &amp; Snack Menu</h1>
+        <p>Plan the Academy’s Monday–Friday food schedule. Dates are created automatically for each workweek.</p>
+      </div>
+      <button id="saveMenuBtn" class="primary-btn" type="button">Save Menu</button>
+    </section>
+
+    <section class="week-toolbar" aria-label="Week controls">
+      <button id="prevWeekBtn" class="secondary-btn" type="button">← Previous Week</button>
+      <div class="week-title">
+        <span>MENU WEEK</span>
+        <h2 id="weekRange">Loading…</h2>
+      </div>
+      <div class="toolbar-actions">
+        <button id="currentWeekBtn" class="secondary-btn" type="button">Current Week</button>
+        <button id="nextWeekBtn" class="secondary-btn" type="button">Next Week →</button>
+      </div>
+    </section>
+
+    <div id="saveNotice" class="save-notice" role="status" aria-live="polite"></div>
+
+    <section id="menuGrid" class="menu-grid" aria-label="Weekly breakfast and snack menu"></section>
+
+    <section class="tips-card">
+      <div class="tips-icon">i</div>
+      <div>
+        <h2>How saving works</h2>
+        <p>This first version saves menus in the current browser. When Academy Desk is connected to Google Apps Script, menus can be shared across every director’s device.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>Academy Desk · Versailles United Methodist Church</footer>
+  <script src="app.js"></script>
+</body>
+</html>
