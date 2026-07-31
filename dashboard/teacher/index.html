@@ -659,6 +659,114 @@
       text-align: center;
     }
 
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: rgba(9, 28, 42, 0.72);
+      backdrop-filter: blur(8px);
+    }
+
+    .modal-panel {
+      display: flex;
+      flex-direction: column;
+      width: min(100%, 920px);
+      height: min(92vh, 900px);
+      overflow: hidden;
+      border-radius: 22px;
+      background: #ffffff;
+      box-shadow: 0 30px 80px rgba(3, 20, 33, 0.45);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+      background: #ffffff;
+    }
+
+    .modal-title-wrap strong,
+    .modal-title-wrap span {
+      display: block;
+    }
+
+    .modal-title-wrap strong {
+      color: var(--navy);
+      font-family: "Nunito", sans-serif;
+      font-size: 19px;
+    }
+
+    .modal-title-wrap span {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .modal-close {
+      width: 42px;
+      height: 42px;
+      border: 1px solid #cad6dd;
+      border-radius: 12px;
+      background: #ffffff;
+      color: var(--navy);
+      font-size: 24px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background: #f5f7f9;
+    }
+
+    .modal-body iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #ffffff;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--line);
+      background: #ffffff;
+    }
+
+    .modal-footer p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .external-form-link {
+      flex: 0 0 auto;
+      padding: 10px 13px;
+      border-radius: 10px;
+      background: var(--navy);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    body.modal-open {
+      overflow: hidden;
+    }
+
     @media (max-width: 820px) {
       .topbar {
         min-height: 69px;
@@ -986,13 +1094,20 @@
           </span>
         </article>
 
-        <article class="quick-card disabled">
+        <button
+          id="maintenanceButton"
+          class="quick-card"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="maintenanceModal"
+          style="width:100%; text-align:left; cursor:pointer;"
+        >
           <span class="quick-icon" aria-hidden="true">🔧</span>
           <span>
             <strong>Maintenance</strong>
-            <span>Coming later</span>
+            <span>Submit a request</span>
           </span>
-        </article>
+        </button>
 
         <a
           class="quick-card"
@@ -1025,6 +1140,57 @@
         Teacher Workspace · Versailles United Methodist Church
       </footer>
     </main>
+
+    <section
+      id="maintenanceModal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="maintenanceModalTitle"
+      hidden
+    >
+      <div class="modal-panel">
+        <header class="modal-header">
+          <div class="modal-title-wrap">
+            <strong id="maintenanceModalTitle">Maintenance Request</strong>
+            <span>Submit building or equipment issues to the church office.</span>
+          </div>
+
+          <button
+            id="maintenanceCloseButton"
+            class="modal-close"
+            type="button"
+            aria-label="Close maintenance request"
+          >
+            ×
+          </button>
+        </header>
+
+        <div class="modal-body">
+          <iframe
+            id="maintenanceFrame"
+            title="Planning Center maintenance request form"
+            data-src="https://versaillesumc.churchcenter.com/people/forms/778456"
+            loading="lazy"
+          ></iframe>
+        </div>
+
+        <footer class="modal-footer">
+          <p>
+            If the form does not load inside the workspace, open it directly.
+          </p>
+
+          <a
+            class="external-form-link"
+            href="https://versaillesumc.churchcenter.com/people/forms/778456"
+            target="_blank"
+            rel="noopener"
+          >
+            Open Form ↗
+          </a>
+        </footer>
+      </div>
+    </section>
 
     <nav class="bottom-nav" aria-label="Teacher Workspace navigation">
       <a class="nav-item active" href="./">
@@ -1074,6 +1240,10 @@
     const currentUserRole = document.getElementById("currentUserRole");
     const welcomeHeading = document.getElementById("welcomeHeading");
     const moreButton = document.getElementById("moreButton");
+    const maintenanceButton = document.getElementById("maintenanceButton");
+    const maintenanceModal = document.getElementById("maintenanceModal");
+    const maintenanceCloseButton = document.getElementById("maintenanceCloseButton");
+    const maintenanceFrame = document.getElementById("maintenanceFrame");
 
     function getStoredToken() {
       return (
@@ -1313,6 +1483,37 @@
         "aria-label",
         showing ? "Show password" : "Hide password"
       );
+    });
+
+    function openMaintenanceModal() {
+      if (!maintenanceFrame.src) {
+        maintenanceFrame.src = maintenanceFrame.dataset.src;
+      }
+
+      maintenanceModal.hidden = false;
+      document.body.classList.add("modal-open");
+      maintenanceCloseButton.focus();
+    }
+
+    function closeMaintenanceModal() {
+      maintenanceModal.hidden = true;
+      document.body.classList.remove("modal-open");
+      maintenanceButton.focus();
+    }
+
+    maintenanceButton.addEventListener("click", openMaintenanceModal);
+    maintenanceCloseButton.addEventListener("click", closeMaintenanceModal);
+
+    maintenanceModal.addEventListener("click", event => {
+      if (event.target === maintenanceModal) {
+        closeMaintenanceModal();
+      }
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !maintenanceModal.hidden) {
+        closeMaintenanceModal();
+      }
     });
 
     moreButton.addEventListener("click", () => {
