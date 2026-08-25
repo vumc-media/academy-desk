@@ -29,136 +29,548 @@ const curriculum = [
 function basePlans() {
   return curriculum.map((x, idx) => ({
     id: idx + 1,
-    date: x[0], theme: x[1], story: x[2], scripture: x[3], bigIdea: x[4], memory: x[5],
-    game: x[6], supplies: x[7], status: x[2] === "No Chapel" ? "Completed" : "Planning",
+    date: x[0],
+    theme: x[1],
+    story: x[2],
+    scripture: x[3],
+    bigIdea: x[4],
+    memory: x[5],
+    game: x[6],
+    supplies: x[7],
+    status: x[2] === "No Chapel" ? "Completed" : "Planning",
     notes: "Keep chapel between 20–30 minutes. Rotate student helpers for prayer, reading, or leading songs.",
-    media: x[8].map((title, i) => ({ id: `${idx}-${i}`, type: i === 0 ? "Song" : "Bible Story", title, url: "" })),
+    media: x[8].map((title, i) => ({
+      id: `${idx}-${i}`,
+      type: i === 0 ? "Song" : "Bible Story",
+      title,
+      url: ""
+    })),
     resources: [],
     comments: []
   }));
 }
 
-let plans = loadPlans();
+let plans = loadLocalPlans();
 let selectedId = plans[0].id;
 
-function loadPlans() {
+/* ========================================
+   LOCAL CACHE
+======================================== */
+
+function loadLocalPlans() {
   try {
     const saved = localStorage.getItem(CONFIG.storageKey);
     return saved ? JSON.parse(saved) : basePlans();
-  } catch { return basePlans(); }
+  } catch {
+    return basePlans();
+  }
 }
-function savePlans(showToast = true) {
+
+function cachePlans() {
   localStorage.setItem(CONFIG.storageKey, JSON.stringify(plans));
-  if (showToast) toast("Plan saved");
 }
+
+function hasGasUrl() {
+  return Boolean(
+    CONFIG.gasWebAppUrl &&
+    !CONFIG.gasWebAppUrl.includes("PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE")
+  );
+}
+
+/* ========================================
+   SHARED GAS STORAGE
+======================================== */
+
+async function saveSharedPlan(plan) {
+  if (!hasGasUrl()) {
+    throw new Error("Google Apps Script URL is not configured.");
+  }
+
+  await fetch(CONFIG.gasWebAppUrl, {
+    method: "POST",
+    mode: "no-cors",
+    headers: {
+      "Content-Type": "text/plain;charset=utf-8"
+    },
+    body: JSON.stringify({
+      action: "savePlan",
+      plan
+    })
+  });
+}
+
+async function savePlans(showToast = true) {
+  cachePlans();
+
+  if (!hasGasUrl()) {
+    if (showToast) {
+      toast("Saved locally — GAS URL needed");
+    }
+    return;
+  }
+
+  try {
+    await saveSharedPlan(selectedPlan());
+
+    if (showToast) {
+      toast("Shared plan saved");
+    }
+  } catch (error) {
+    console.error(error);
+
+    if (showToast) {
+      toast("Saved locally; shared save failed");
+    }
+  }
+}
+
+function jsonpRequest(params = {}) {
+  return new Promise((resolve, reject) => {
+    if (!hasGasUrl()) {
+      reject(new Error("GAS URL is not configured."));
+      return;
+    }
+
+    const callbackName =
+      `chapelJsonp_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+
+    const script = document.createElement("script");
+
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error("Shared planner request timed out."));
+    }, 12000);
+
+    function cleanup() {
+      clearTimeout(timeout);
+
+      try {
+        delete window[callbackName];
+      } catch {}
+
+      if (script.parentNode) {
+        script.parentNode.removeChild(script);
+      }
+    }
+
+    window[callbackName] = data => {
+      cleanup();
+      resolve(data);
+    };
+
+    const url = new URL(CONFIG.gasWebAppUrl);
+
+    Object.entries({
+      ...params,
+      callback: callbackName,
+      _: Date.now()
+    }).forEach(([key, value]) => {
+      url.searchParams.set(key, value);
+    });
+
+    script.onerror = () => {
+      cleanup();
+      reject(new Error("Unable to reach shared planner."));
+    };
+
+    script.src = url.toString();
+    document.head.appendChild(script);
+  });
+}
+
+async function loadSharedPlans() {
+  if (!hasGasUrl()) {
+    console.warn("Chapel Planner is using local data because GAS is not configured.");
+    return;
+  }
+
+  try {
+    const result = await jsonpRequest({
+      action: "loadPlans"
+    });
+
+    if (!result || !result.ok || !Array.isArray(result.plans)) {
+      throw new Error(
+        result?.error || "Invalid shared planner response."
+      );
+    }
+
+    const sharedById = new Map(
+      result.plans.map(plan => [String(plan.id), plan])
+    );
+
+    plans = plans.map(localPlan => {
+      const shared = sharedById.get(String(localPlan.id));
+
+      if (!shared) {
+        return localPlan;
+      }
+
+      return {
+        ...localPlan,
+        ...shared,
+        media: Array.isArray(shared.media)
+          ? shared.media
+          : localPlan.media,
+        resources: Array.isArray(shared.resources)
+          ? shared.resources
+          : localPlan.resources,
+        comments: Array.isArray(shared.comments)
+          ? shared.comments
+          : localPlan.comments
+      };
+    });
+
+    cachePlans();
+    renderAll();
+
+    if (result.plans.length) {
+      toast("Shared chapel plans loaded");
+    }
+
+  } catch (error) {
+    console.error("Unable to load shared chapel plans:", error);
+    toast("Using local chapel data");
+  }
+}
+
+/* ========================================
+   GENERAL HELPERS
+======================================== */
+
 function selectedPlan() {
   const plan = plans.find(p => p.id === selectedId);
-  if (plan && !Array.isArray(plan.resources)) plan.resources = [];
+
+  if (plan) {
+    if (!Array.isArray(plan.media)) {
+      plan.media = [];
+    }
+
+    if (!Array.isArray(plan.resources)) {
+      plan.resources = [];
+    }
+
+    if (!Array.isArray(plan.comments)) {
+      plan.comments = [];
+    }
+  }
+
   return plan;
 }
+
 function formatDate(dateStr) {
-  return new Intl.DateTimeFormat("en-US", { weekday:"long", month:"long", day:"numeric", year:"numeric", timeZone: CONFIG.timezone }).format(new Date(`${dateStr}T12:00:00`));
+  return new Intl.DateTimeFormat("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: CONFIG.timezone
+  }).format(new Date(`${dateStr}T12:00:00`));
 }
+
 function monthYear(dateStr) {
-  return new Intl.DateTimeFormat("en-US", { month:"long", year:"numeric", timeZone: CONFIG.timezone }).format(new Date(`${dateStr}T12:00:00`)).toUpperCase();
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: CONFIG.timezone
+  }).format(new Date(`${dateStr}T12:00:00`)).toUpperCase();
 }
+
 function extractYouTubeId(url) {
   if (!url) return "";
-  const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/);
+
+  const m = url.match(
+    /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/
+  );
+
   return m ? m[1] : "";
 }
-function escapeHtml(str="") {
-  return str.replace(/[&<>'"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c]));
+
+function escapeHtml(str = "") {
+  return String(str).replace(
+    /[&<>'"]/g,
+    c => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      "'": "&#39;",
+      '"': "&quot;"
+    }[c])
+  );
 }
+
 function toast(message) {
-  const el = $("toast"); el.textContent = message; el.classList.add("show");
-  setTimeout(() => el.classList.remove("show"), 1700);
+  const el = $("toast");
+
+  el.textContent = message;
+  el.classList.add("show");
+
+  setTimeout(() => {
+    el.classList.remove("show");
+  }, 2200);
 }
+
+/* ========================================
+   PLAN LIST
+======================================== */
 
 function renderPlanList() {
   $("planList").innerHTML = plans.map(p => `
-    <button class="plan-item ${p.id===selectedId?'active':''}" data-id="${p.id}">
+    <button
+      class="plan-item ${p.id === selectedId ? "active" : ""}"
+      data-id="${p.id}"
+    >
       <span class="plan-date">${formatDate(p.date)}</span>
       <span class="plan-name">${escapeHtml(p.theme)}</span>
       <span class="plan-meta">${escapeHtml(p.status)}</span>
-    </button>`).join("");
-  document.querySelectorAll(".plan-item").forEach(btn => btn.addEventListener("click", () => {
-    captureForm(); selectedId = Number(btn.dataset.id); renderAll();
-  }));
-}
+    </button>
+  `).join("");
 
-function renderMedia(plan) {
-  $("mediaList").innerHTML = plan.media.length ? plan.media.map(m => {
-    const yt = extractYouTubeId(m.url);
-    return `<div class="media-card" data-media-id="${m.id}">
-      <div class="media-thumb">${yt ? `<img src="https://img.youtube.com/vi/${yt}/mqdefault.jpg" alt="Video thumbnail">` : "YouTube"}</div>
-      <div class="media-fields">
-        <div class="media-type-row">
-          <select class="media-type"><option ${m.type==='Song'?'selected':''}>Song</option><option ${m.type==='Bible Story'?'selected':''}>Bible Story</option><option ${m.type==='Other'?'selected':''}>Other</option></select>
-          <input class="media-title" value="${escapeHtml(m.title)}" placeholder="Title">
-        </div>
-        <input class="media-url" value="${escapeHtml(m.url)}" placeholder="Paste YouTube link">
-      </div>
-      <div class="media-actions">
-        ${m.url ? `<a class="btn action-open small link-btn" href="${escapeHtml(m.url)}" target="_blank" rel="noopener">Open</a>` : ''}
-        <button class="btn action-delete small remove-media">Remove</button>
-      </div>
-    </div>`;
-  }).join("") : `<p class="empty">No media added yet.</p>`;
+  document.querySelectorAll(".plan-item").forEach(btn => {
+    btn.addEventListener("click", () => {
+      captureForm();
+      cachePlans();
 
-  document.querySelectorAll(".media-card").forEach(card => {
-    const id = card.dataset.mediaId;
-    card.querySelector(".remove-media").addEventListener("click", () => {
-      captureForm(); const p = selectedPlan(); p.media = p.media.filter(m => String(m.id) !== String(id)); renderMedia(p); savePlans(false);
+      selectedId = Number(btn.dataset.id);
+      renderAll();
     });
   });
 }
 
+/* ========================================
+   MEDIA
+======================================== */
+
+function renderMedia(plan) {
+  $("mediaList").innerHTML = plan.media.length
+    ? plan.media.map(m => {
+        const yt = extractYouTubeId(m.url);
+
+        return `
+          <div class="media-card" data-media-id="${m.id}">
+
+            <div class="media-thumb">
+              ${
+                yt
+                  ? `<img src="https://img.youtube.com/vi/${yt}/mqdefault.jpg" alt="Video thumbnail">`
+                  : "YouTube"
+              }
+            </div>
+
+            <div class="media-fields">
+
+              <div class="media-type-row">
+
+                <select class="media-type">
+                  <option ${m.type === "Song" ? "selected" : ""}>Song</option>
+                  <option ${m.type === "Bible Story" ? "selected" : ""}>Bible Story</option>
+                  <option ${m.type === "Other" ? "selected" : ""}>Other</option>
+                </select>
+
+                <input
+                  class="media-title"
+                  value="${escapeHtml(m.title)}"
+                  placeholder="Title"
+                >
+
+              </div>
+
+              <input
+                class="media-url"
+                value="${escapeHtml(m.url)}"
+                placeholder="Paste YouTube link"
+              >
+
+            </div>
+
+            <div class="media-actions">
+
+              ${
+                m.url
+                  ? `<a
+                       class="btn action-open small link-btn"
+                       href="${escapeHtml(m.url)}"
+                       target="_blank"
+                       rel="noopener"
+                     >Open</a>`
+                  : ""
+              }
+
+              <button
+                class="btn action-delete small remove-media"
+                type="button"
+              >
+                Remove
+              </button>
+
+            </div>
+
+          </div>
+        `;
+      }).join("")
+    : `<p class="empty">No media added yet.</p>`;
+
+  document.querySelectorAll(".media-card").forEach(card => {
+    const id = card.dataset.mediaId;
+
+    card.querySelector(".remove-media").addEventListener("click", async () => {
+      captureForm();
+
+      const p = selectedPlan();
+
+      p.media = p.media.filter(
+        m => String(m.id) !== String(id)
+      );
+
+      renderMedia(p);
+
+      await savePlans(false);
+    });
+  });
+}
+
+/* ========================================
+   RESOURCES
+======================================== */
+
 function safeWebUrl(url = "") {
   try {
     const parsed = new URL(url);
-    return ["http:", "https:"].includes(parsed.protocol) ? parsed.href : "";
-  } catch { return ""; }
+
+    return ["http:", "https:"].includes(parsed.protocol)
+      ? parsed.href
+      : "";
+  } catch {
+    return "";
+  }
 }
 
 function resourceIcon(type = "Website") {
   return ({
-    "PDF":"PDF", "Coloring Page":"COLOR", "Craft":"CRAFT", "Worksheet":"SHEET",
-    "Lesson Plan":"LESSON", "Printable":"PRINT", "Website":"LINK", "Other":"FILE"
+    "PDF": "PDF",
+    "Coloring Page": "COLOR",
+    "Craft": "CRAFT",
+    "Worksheet": "SHEET",
+    "Lesson Plan": "LESSON",
+    "Printable": "PRINT",
+    "Website": "LINK",
+    "Other": "FILE"
   })[type] || "LINK";
 }
 
 function renderResources(plan) {
-  if (!Array.isArray(plan.resources)) plan.resources = [];
-  $("resourceList").innerHTML = plan.resources.length ? plan.resources.map(r => {
-    const safeUrl = safeWebUrl(r.url);
-    return `<div class="resource-card" data-resource-id="${escapeHtml(String(r.id))}">
-      <div class="resource-icon">${resourceIcon(r.type)}</div>
-      <div class="resource-summary">
-        ${r.folder ? `<span class="resource-folder">${escapeHtml(r.folder)}</span>` : ""}
-        <h4>${escapeHtml(r.title || "Untitled Resource")}</h4>
-        <p><strong>${escapeHtml(r.type || "Website")}</strong></p>
-        ${r.notes ? `<p>${escapeHtml(r.notes)}</p>` : ""}
-        ${r.url ? `<p class="resource-url-text">${escapeHtml(r.url)}</p>` : ""}
-      </div>
-      <div class="resource-actions">
-        ${safeUrl ? `<a class="btn action-open small link-btn" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">Open</a>` : ""}
-        <button class="btn action-edit small edit-resource" type="button">Edit</button>
-        <button class="btn action-delete small remove-resource" type="button">Delete</button>
-      </div>
-    </div>`;
-  }).join("") : `<p class="empty">No lesson resources added yet. Select <strong>+ Add Resource</strong> to save a PDF, coloring page, craft, lesson, printable, or ministry website.</p>`;
+  if (!Array.isArray(plan.resources)) {
+    plan.resources = [];
+  }
+
+  $("resourceList").innerHTML = plan.resources.length
+    ? plan.resources.map(r => {
+        const safeUrl = safeWebUrl(r.url);
+
+        return `
+          <div
+            class="resource-card"
+            data-resource-id="${escapeHtml(String(r.id))}"
+          >
+
+            <div class="resource-icon">
+              ${resourceIcon(r.type)}
+            </div>
+
+            <div class="resource-summary">
+
+              ${
+                r.folder
+                  ? `<span class="resource-folder">${escapeHtml(r.folder)}</span>`
+                  : ""
+              }
+
+              <h4>${escapeHtml(r.title || "Untitled Resource")}</h4>
+
+              <p>
+                <strong>${escapeHtml(r.type || "Website")}</strong>
+              </p>
+
+              ${
+                r.notes
+                  ? `<p>${escapeHtml(r.notes)}</p>`
+                  : ""
+              }
+
+              ${
+                r.url
+                  ? `<p class="resource-url-text">${escapeHtml(r.url)}</p>`
+                  : ""
+              }
+
+            </div>
+
+            <div class="resource-actions">
+
+              ${
+                safeUrl
+                  ? `<a
+                       class="btn action-open small link-btn"
+                       href="${escapeHtml(safeUrl)}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                     >Open</a>`
+                  : ""
+              }
+
+              <button
+                class="btn action-edit small edit-resource"
+                type="button"
+              >
+                Edit
+              </button>
+
+              <button
+                class="btn action-delete small remove-resource"
+                type="button"
+              >
+                Delete
+              </button>
+
+            </div>
+
+          </div>
+        `;
+      }).join("")
+    : `
+      <p class="empty">
+        No lesson resources added yet.
+        Select <strong>+ Add Resource</strong> to save a PDF,
+        coloring page, craft, lesson, printable, or ministry website.
+      </p>
+    `;
 
   document.querySelectorAll(".resource-card").forEach(card => {
     const id = card.dataset.resourceId;
-    card.querySelector(".edit-resource").addEventListener("click", () => openResourceModal(id));
-    card.querySelector(".remove-resource").addEventListener("click", () => {
+
+    card.querySelector(".edit-resource").addEventListener("click", () => {
+      openResourceModal(id);
+    });
+
+    card.querySelector(".remove-resource").addEventListener("click", async () => {
       const p = selectedPlan();
-      const item = p.resources.find(r => String(r.id) === String(id));
-      if (!confirm(`Delete “${item?.title || "this resource"}”?`)) return;
-      p.resources = p.resources.filter(r => String(r.id) !== String(id));
-      savePlans(false);
+
+      const item = p.resources.find(
+        r => String(r.id) === String(id)
+      );
+
+      if (!confirm(`Delete “${item?.title || "this resource"}”?`)) {
+        return;
+      }
+
+      p.resources = p.resources.filter(
+        r => String(r.id) !== String(id)
+      );
+
       renderResources(p);
+
+      await savePlans(false);
+
       toast("Resource deleted");
     });
   });
@@ -166,16 +578,43 @@ function renderResources(plan) {
 
 function openResourceModal(resourceId = "") {
   captureForm();
-  const resource = selectedPlan().resources.find(r => String(r.id) === String(resourceId));
-  $("resourceModalTitle").textContent = resource ? "Edit Resource" : "Add Resource";
-  $("resourceEditId").value = resource ? resource.id : "";
-  $("resourceFolderInput").value = resource?.folder || selectedPlan().theme || "";
-  $("resourceTitleInput").value = resource?.title || "";
-  $("resourceTypeInput").value = resource?.type || "Website";
-  $("resourceUrlInput").value = resource?.url || "";
-  $("resourceNotesInput").value = resource?.notes || "";
+
+  const p = selectedPlan();
+
+  if (!Array.isArray(p.resources)) {
+    p.resources = [];
+  }
+
+  const resource = p.resources.find(
+    r => String(r.id) === String(resourceId)
+  );
+
+  $("resourceModalTitle").textContent =
+    resource ? "Edit Resource" : "Add Resource";
+
+  $("resourceEditId").value =
+    resource ? resource.id : "";
+
+  $("resourceFolderInput").value =
+    resource?.folder || p.theme || "";
+
+  $("resourceTitleInput").value =
+    resource?.title || "";
+
+  $("resourceTypeInput").value =
+    resource?.type || "Website";
+
+  $("resourceUrlInput").value =
+    resource?.url || "";
+
+  $("resourceNotesInput").value =
+    resource?.notes || "";
+
   $("resourceModal").classList.remove("hidden");
-  setTimeout(() => $("resourceTitleInput").focus(), 0);
+
+  setTimeout(() => {
+    $("resourceTitleInput").focus();
+  }, 0);
 }
 
 function closeResourceModal() {
@@ -184,18 +623,39 @@ function closeResourceModal() {
   $("resourceEditId").value = "";
 }
 
+/* ========================================
+   COMMENTS
+======================================== */
+
 function renderComments(plan) {
-  $("commentsList").innerHTML = plan.comments.length ? plan.comments.map(c => `
-    <div class="comment"><strong>${escapeHtml(c.name)}</strong><div>${escapeHtml(c.text)}</div><small>${escapeHtml(c.when)}</small></div>
-  `).join("") : `<p class="empty">No comments yet.</p>`;
+  $("commentsList").innerHTML = plan.comments.length
+    ? plan.comments.map(c => `
+        <div class="comment">
+          <strong>${escapeHtml(c.name)}</strong>
+          <div>${escapeHtml(c.text)}</div>
+          <small>${escapeHtml(c.when)}</small>
+        </div>
+      `).join("")
+    : `<p class="empty">No comments yet.</p>`;
 }
+
+/* ========================================
+   MAIN RENDER
+======================================== */
 
 function renderAll() {
   const p = selectedPlan();
+
+  if (!p) {
+    return;
+  }
+
   renderPlanList();
+
   $("monthLabel").textContent = monthYear(p.date);
   $("planTitle").textContent = p.theme;
   $("planDate").textContent = `${formatDate(p.date)} • ${CONFIG.chapelTime}`;
+
   $("themeInput").value = p.theme;
   $("storyInput").value = p.story;
   $("scriptureInput").value = p.scripture;
@@ -205,11 +665,23 @@ function renderAll() {
   $("suppliesInput").value = p.supplies;
   $("notesInput").value = p.notes;
   $("statusSelect").value = p.status;
-  renderMedia(p); renderResources(p); renderComments(p);
+
+  renderMedia(p);
+  renderResources(p);
+  renderComments(p);
 }
 
+/* ========================================
+   CAPTURE FORM
+======================================== */
+
 function captureForm() {
-  const p = selectedPlan(); if (!p) return;
+  const p = selectedPlan();
+
+  if (!p) {
+    return;
+  }
+
   p.theme = $("themeInput").value.trim();
   p.story = $("storyInput").value.trim();
   p.scripture = $("scriptureInput").value.trim();
@@ -219,35 +691,104 @@ function captureForm() {
   p.supplies = $("suppliesInput").value.trim();
   p.notes = $("notesInput").value.trim();
   p.status = $("statusSelect").value;
+
   document.querySelectorAll(".media-card").forEach(card => {
-    const m = p.media.find(x => String(x.id) === String(card.dataset.mediaId));
-    if (m) { m.type = card.querySelector(".media-type").value; m.title = card.querySelector(".media-title").value.trim(); m.url = card.querySelector(".media-url").value.trim(); }
+    const m = p.media.find(
+      x => String(x.id) === String(card.dataset.mediaId)
+    );
+
+    if (m) {
+      m.type =
+        card.querySelector(".media-type").value;
+
+      m.title =
+        card.querySelector(".media-title").value.trim();
+
+      m.url =
+        card.querySelector(".media-url").value.trim();
+    }
   });
-  if (!Array.isArray(p.resources)) p.resources = [];
+
+  if (!Array.isArray(p.resources)) {
+    p.resources = [];
+  }
+
+  if (!Array.isArray(p.comments)) {
+    p.comments = [];
+  }
 }
 
-$("saveBtn").addEventListener("click", () => { captureForm(); savePlans(); renderAll(); });
-$("addMediaBtn").addEventListener("click", () => {
-  captureForm(); const p = selectedPlan(); p.media.push({ id: `${Date.now()}`, type:"Song", title:"", url:"" }); renderMedia(p);
-});
-$("addResourceBtn").addEventListener("click", () => {
+/* ========================================
+   SAVE BUTTON
+======================================== */
+
+$("saveBtn").addEventListener("click", async () => {
   captureForm();
-  const p = selectedPlan();
-  if (!Array.isArray(p.resources)) p.resources = [];
-  p.resources.push({ id: `${Date.now()}`, type:"Website", title:"", url:"", notes:"" });
-  renderResources(p);
+
+  await savePlans(true);
+
+  renderAll();
 });
-$("closeResourceModalBtn").addEventListener("click", closeResourceModal);
-$("cancelResourceBtn").addEventListener("click", closeResourceModal);
+
+/* ========================================
+   ADD MEDIA
+======================================== */
+
+$("addMediaBtn").addEventListener("click", () => {
+  captureForm();
+
+  const p = selectedPlan();
+
+  p.media.push({
+    id: `${Date.now()}`,
+    type: "Song",
+    title: "",
+    url: ""
+  });
+
+  renderMedia(p);
+});
+
+/* ========================================
+   RESOURCE EVENTS
+======================================== */
+
+$("addResourceBtn").addEventListener("click", () => {
+  openResourceModal();
+});
+
+$("closeResourceModalBtn").addEventListener(
+  "click",
+  closeResourceModal
+);
+
+$("cancelResourceBtn").addEventListener(
+  "click",
+  closeResourceModal
+);
+
 $("resourceModal").addEventListener("click", event => {
-  if (event.target === $("resourceModal")) closeResourceModal();
+  if (event.target === $("resourceModal")) {
+    closeResourceModal();
+  }
 });
-$("resourceForm").addEventListener("submit", event => {
+
+$("resourceForm").addEventListener("submit", async event => {
   event.preventDefault();
-  const url = safeWebUrl($("resourceUrlInput").value.trim());
-  if (!url) return toast("Enter a complete http or https link");
+
+  const url = safeWebUrl(
+    $("resourceUrlInput").value.trim()
+  );
+
+  if (!url) {
+    toast("Enter a complete http or https link");
+    return;
+  }
+
   const p = selectedPlan();
+
   const editId = $("resourceEditId").value;
+
   const data = {
     id: editId || `${Date.now()}`,
     folder: $("resourceFolderInput").value.trim(),
@@ -256,25 +797,111 @@ $("resourceForm").addEventListener("submit", event => {
     url,
     notes: $("resourceNotesInput").value.trim()
   };
-  if (!data.title) return toast("Add a resource title");
-  const index = p.resources.findIndex(r => String(r.id) === String(editId));
-  if (index >= 0) p.resources[index] = data; else p.resources.push(data);
-  savePlans(false);
+
+  if (!data.title) {
+    toast("Add a resource title");
+    return;
+  }
+
+  const index = p.resources.findIndex(
+    r => String(r.id) === String(editId)
+  );
+
+  if (index >= 0) {
+    p.resources[index] = data;
+  } else {
+    p.resources.push(data);
+  }
+
+  await savePlans(false);
+
   renderResources(p);
   closeResourceModal();
-  toast(index >= 0 ? "Resource updated" : "Resource added");
+
+  toast(
+    index >= 0
+      ? "Resource updated"
+      : "Resource added"
+  );
 });
 
-$("addCommentBtn").addEventListener("click", () => {
-  const name = $("commentName").value.trim(); const text = $("commentText").value.trim();
-  if (!name || !text) return toast("Add your name and message");
-  captureForm(); selectedPlan().comments.push({ name, text, when: new Date().toLocaleString() });
-  $("commentText").value = ""; renderComments(selectedPlan()); savePlans(false); toast("Comment posted");
+/* ========================================
+   COMMENTS
+======================================== */
+
+$("addCommentBtn").addEventListener("click", async () => {
+  const name = $("commentName").value.trim();
+  const text = $("commentText").value.trim();
+
+  if (!name || !text) {
+    toast("Add your name and message");
+    return;
+  }
+
+  captureForm();
+
+  selectedPlan().comments.push({
+    name,
+    text,
+    when: new Date().toLocaleString()
+  });
+
+  $("commentText").value = "";
+
+  renderComments(selectedPlan());
+
+  await savePlans(false);
+
+  toast("Comment posted");
 });
-$("resetBtn").addEventListener("click", () => {
-  if (!confirm("Reset all chapel plans to the original sample curriculum?")) return;
-  plans = basePlans(); selectedId = plans[0].id; savePlans(false); renderAll(); toast("Sample curriculum restored");
+
+/* ========================================
+   RESET
+======================================== */
+
+$("resetBtn").addEventListener("click", async () => {
+  if (
+    !confirm(
+      "Reset all chapel plans to the original sample curriculum? This also removes shared saved changes."
+    )
+  ) {
+    return;
+  }
+
+  plans = basePlans();
+  selectedId = plans[0].id;
+
+  cachePlans();
+  renderAll();
+
+  if (!hasGasUrl()) {
+    toast("Sample curriculum restored locally");
+    return;
+  }
+
+  try {
+    await fetch(CONFIG.gasWebAppUrl, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+      body: JSON.stringify({
+        action: "resetPlans"
+      })
+    });
+
+    toast("Shared chapel plans reset");
+
+  } catch (error) {
+    console.error(error);
+    toast("Local plans reset; shared reset failed");
+  }
 });
+
+/* ========================================
+   EMAIL
+======================================== */
 
 function emailPayload(plan, sender, message) {
   return {
@@ -303,46 +930,117 @@ function emailPayload(plan, sender, message) {
 
 function openEmailModal() {
   captureForm();
-  savePlans(false);
-  $("emailModalTitle").textContent = `Email ${selectedPlan().theme}`;
-  $("emailModal").classList.remove("hidden");
-  setTimeout(() => $("emailSenderInput").focus(), 0);
-}
-function closeEmailModal() { $("emailModal").classList.add("hidden"); }
+  cachePlans();
 
-$("emailPlanBtn").addEventListener("click", openEmailModal);
-$("closeEmailModalBtn").addEventListener("click", closeEmailModal);
-$("cancelEmailBtn").addEventListener("click", closeEmailModal);
-$("emailModal").addEventListener("click", e => { if (e.target === $("emailModal")) closeEmailModal(); });
+  $("emailModalTitle").textContent =
+    `Email ${selectedPlan().theme}`;
+
+  $("emailModal").classList.remove("hidden");
+
+  setTimeout(() => {
+    $("emailSenderInput").focus();
+  }, 0);
+}
+
+function closeEmailModal() {
+  $("emailModal").classList.add("hidden");
+}
+
+$("emailPlanBtn").addEventListener(
+  "click",
+  openEmailModal
+);
+
+$("closeEmailModalBtn").addEventListener(
+  "click",
+  closeEmailModal
+);
+
+$("cancelEmailBtn").addEventListener(
+  "click",
+  closeEmailModal
+);
+
+$("emailModal").addEventListener("click", event => {
+  if (event.target === $("emailModal")) {
+    closeEmailModal();
+  }
+});
+
 $("emailForm").addEventListener("submit", async event => {
   event.preventDefault();
-  if (!CONFIG.gasWebAppUrl) return toast("Add the GAS web app URL in config.js");
-  const sender = $("emailSenderInput").value.trim();
-  const message = $("emailMessageInput").value.trim();
-  if (!sender) return toast("Add your name");
-  captureForm(); savePlans(false);
+
+  if (!hasGasUrl()) {
+    toast("Add the GAS web app URL in config.js");
+    return;
+  }
+
+  const sender =
+    $("emailSenderInput").value.trim();
+
+  const message =
+    $("emailMessageInput").value.trim();
+
+  if (!sender) {
+    toast("Add your name");
+    return;
+  }
+
+  captureForm();
+  cachePlans();
+
   const button = $("sendEmailBtn");
-  button.disabled = true; button.textContent = "Sending…";
+
+  button.disabled = true;
+  button.textContent = "Sending…";
+
   try {
     await fetch(CONFIG.gasWebAppUrl, {
       method: "POST",
       mode: "no-cors",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(emailPayload(selectedPlan(), sender, message))
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+      body: JSON.stringify(
+        emailPayload(
+          selectedPlan(),
+          sender,
+          message
+        )
+      )
     });
+
     closeEmailModal();
+
     $("emailMessageInput").value = "";
+
     toast("Chapel plan sent");
+
   } catch (error) {
     console.error(error);
+
     toast("Unable to send plan");
+
   } finally {
-    button.disabled = false; button.textContent = "Send Plan";
+    button.disabled = false;
+    button.textContent = "Send Plan";
   }
 });
 
-document.addEventListener("keydown", e => {
-  if (e.key === "Escape") { closeResourceModal(); closeEmailModal(); }
+/* ========================================
+   ESCAPE KEY
+======================================== */
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    closeResourceModal();
+    closeEmailModal();
+  }
 });
 
+/* ========================================
+   STARTUP
+======================================== */
+
 renderAll();
+loadSharedPlans();
